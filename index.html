@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double soumission de formulaire</title>
+<style>
+:root {
+  --bg:#ffffff; --ink:#1f2328; --quiet:#59636e; --axis:#818b98; --grid:#d1d9e0;
+  --accent:#0969da; --good:#1a7f37; --bad:#cf222e; --tint:#f0f4f9; --code:#eff2f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#0d1117; --ink:#e6edf3; --quiet:#9198a1; --axis:#8b949e; --grid:#30363d;
+    --accent:#4493f8; --good:#3fb950; --bad:#f85149; --tint:#161b22; --code:#1f2428;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+main { max-width:820px; margin:0 auto; padding:48px 20px 64px; }
+h1 { font-size:2rem; line-height:1.25; margin:0 0 12px; }
+h2 { font-size:1.35rem; margin:40px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--grid); }
+.lead { font-size:1.1rem; color:var(--quiet); margin:0 0 8px; }
+code { font:0.88em ui-monospace,SFMono-Regular,Consolas,monospace; background:var(--code);
+  padding:0.15em 0.4em; border-radius:6px; }
+figure { margin:16px 0; }
+figure svg { width:100%; height:auto; display:block; font-family:inherit; }
+li { margin:6px 0; }
+li p { margin:0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Double soumission de formulaire</h1>
+<p class="lead">Si la donnée a un identifiant naturel, la base suffit, sans clé d'idempotence.</p>
+
+<h2>Le problème</h2>
+<p>La même requête d'écriture (<code>POST</code>, <code>PUT</code>…) arrive deux fois au serveur, qui la traite deux fois : deux commandes créées, un paiement débité deux fois, un stock décrémenté deux fois.</p>
+<p>Le front ne voit que ses propres clics : il ne bloque ni les retries, ni les autres onglets, ni les scripts. Seule une vérification atomique en base garantit l'unicité.</p>
+
+<h2>Fonctionnement</h2>
+<figure>
+<svg viewBox="0 0 760 694" role="img" aria-label="Le doublon est arrêté par la base, le traitement n'est jamais rejoué" font-size="13"><defs><marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--axis)"/></marker></defs><text x="24" y="28" font-size="15" font-weight="600" fill="var(--ink)">Le doublon est arrêté par la base : le traitement n'est jamais rejoué</text><rect x="16" y="488" width="728" height="182" rx="8" fill="var(--tint)"/><text x="736" y="508" text-anchor="end" font-size="11.5" font-weight="600" fill="var(--quiet)">Doublon (retry, 2e onglet) : même clé</text><g stroke="var(--grid)" stroke-width="1.25" stroke-dasharray="3 4"><line x1="130" x2="130" y1="80" y2="670"/><line x1="380" x2="380" y1="80" y2="670"/><line x1="630" x2="630" y1="80" y2="670"/></g><rect x="60" y="48" width="140" height="32" rx="8" fill="none" stroke="var(--axis)" stroke-width="1.25"/><text x="130" y="69" text-anchor="middle" font-weight="600" fill="var(--ink)">Front</text><rect x="310" y="48" width="140" height="32" rx="8" fill="none" stroke="var(--axis)" stroke-width="1.25"/><text x="380" y="69" text-anchor="middle" font-weight="600" fill="var(--ink)">Back</text><rect x="560" y="48" width="140" height="32" rx="8" fill="none" stroke="var(--axis)" stroke-width="1.25"/><text x="630" y="69" text-anchor="middle" font-weight="600" fill="var(--ink)">BDD</text><rect x="25.0" y="94.0" width="210" height="52" rx="8" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="1.5"/><text x="130" y="116" text-anchor="middle" font-weight="600" fill="var(--ink)">Création du composant</text><text x="130" y="134" text-anchor="middle" font-size="11.5" fill="var(--quiet)">clé d'idempotence = UUID</text><rect x="25.0" y="158.0" width="210" height="52" rx="8" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="1.5"/><text x="130" y="180" text-anchor="middle" font-weight="600" fill="var(--ink)">Clic sur Envoyer</text><text x="130" y="198" text-anchor="middle" font-size="11.5" fill="var(--quiet)">pending = vrai, boutons off</text><path d="M130 236H378" fill="none" stroke="var(--axis)" stroke-width="1.25" marker-end="url(#seq-arrow)"/><text x="255.0" y="228" text-anchor="middle" font-size="11.5" fill="var(--ink)">POST + en-tête Idempotency-Key</text><path d="M380 276H628" fill="none" stroke="var(--axis)" stroke-width="1.25" marker-end="url(#seq-arrow)"/><text x="505.0" y="268" text-anchor="middle" font-size="11.5" fill="var(--ink)">INSERT de la clé (PRIMARY KEY)</text><path d="M630 316H382" fill="none" stroke="var(--axis)" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#seq-arrow)"/><text x="505.0" y="308" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--good)">OK : premier envoi</text><rect x="275.0" y="334.0" width="210" height="52" rx="8" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="1.5"/><text x="380" y="356" text-anchor="middle" font-weight="600" fill="var(--ink)">Traitement métier</text><text x="380" y="374" text-anchor="middle" font-size="11.5" fill="var(--quiet)">dans la même transaction</text><path d="M380 412H132" fill="none" stroke="var(--axis)" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#seq-arrow)"/><text x="255.0" y="404" text-anchor="middle" font-size="11.5" fill="var(--ink)">200 : résultat</text><rect x="25.0" y="422.0" width="210" height="52" rx="8" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="1.5"/><text x="130" y="444" text-anchor="middle" font-weight="600" fill="var(--ink)">Réponse reçue</text><text x="130" y="462" text-anchor="middle" font-size="11.5" fill="var(--quiet)">pending = faux</text><path d="M130 540H378" fill="none" stroke="var(--axis)" stroke-width="1.25" marker-end="url(#seq-arrow)"/><text x="255.0" y="532" text-anchor="middle" font-size="11.5" fill="var(--ink)">même requête, même clé</text><path d="M380 580H628" fill="none" stroke="var(--axis)" stroke-width="1.25" marker-end="url(#seq-arrow)"/><text x="505.0" y="572" text-anchor="middle" font-size="11.5" fill="var(--ink)">INSERT de la même clé</text><path d="M630 620H382" fill="none" stroke="var(--axis)" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#seq-arrow)"/><text x="505.0" y="612" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--bad)">Échec : clé déjà présente</text><path d="M380 656H132" fill="none" stroke="var(--axis)" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#seq-arrow)"/><text x="255.0" y="648" text-anchor="middle" font-size="11.5" fill="var(--ink)">409 ou réponse stockée</text></svg>
+</figure>
+
+<h2>Approches à éviter</h2>
+<ul>
+<li><p><code>SELECT</code> puis <code>INSERT</code> : pas atomique.</p></li>
+<li><p><code>INSERT … WHERE NOT EXISTS (SELECT …)</code> en une seule requête : pas atomique non plus. La ligne n'existe pas encore, rien n'est verrouillé : deux requêtes simultanées insèrent toutes les deux. Pour une création, seule la contrainte <code>UNIQUE</code> garantit l'unicité.</p></li>
+<li><p>Debounce : retarde l'envoi, n'empêche pas le doublon.</p></li>
+<li><p>Token CSRF comme clé : il dure toute la session.</p></li>
+<li><p>Hash du payload : bloque deux saisies identiques légitimes.</p></li>
+</ul>
+
+<h2>Mémo : quelle protection choisir</h2>
+<figure>
+<svg viewBox="0 0 760 412" role="img" aria-label="Le front limite les clics, la base garantit l'unicité" font-size="13"><defs><marker id="memo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--axis)"/></marker></defs><text x="24" y="34" font-size="15" font-weight="600" fill="var(--ink)">Le front limite les clics, la base garantit l'unicité</text><g fill="none" stroke="var(--axis)" stroke-width="1.25"><path d="M204 110H240" marker-end="url(#memo-arrow)"/><path d="M420 110H480" marker-end="url(#memo-arrow)"/><path d="M330 150V200" marker-end="url(#memo-arrow)"/><path d="M420 240H480" marker-end="url(#memo-arrow)"/><path d="M330 280V332.0" marker-end="url(#memo-arrow)"/></g><rect x="24.0" y="82.0" width="180" height="56" rx="8" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="2"/><text x="114" y="106" text-anchor="middle" font-weight="600" fill="var(--ink)">Front (toujours)</text><text x="114" y="124" text-anchor="middle" font-size="11.5" fill="var(--quiet)">garde + bouton désactivé</text><polygon points="240,110 330,70 420,110 330,150" fill="none" stroke="var(--axis)" stroke-width="1.25"/><text x="330" y="114" text-anchor="middle" fill="var(--ink)">Ligne existante ?</text><rect x="480.0" y="82.0" width="240" height="56" rx="8" fill="none" stroke="var(--axis)" stroke-width="1.25"/><text x="600" y="106" text-anchor="middle" font-weight="600" fill="var(--ink)">UPDATE conditionnel</text><text x="600" y="124" text-anchor="middle" font-size="11.5" fill="var(--quiet)">0 ligne modifiée = doublon</text><polygon points="240,240 330,200 420,240 330,280" fill="none" stroke="var(--axis)" stroke-width="1.25"/><text x="330" y="244" text-anchor="middle" fill="var(--ink)">ID métier unique ?</text><rect x="480.0" y="212.0" width="240" height="56" rx="8" fill="none" stroke="var(--axis)" stroke-width="1.25"/><text x="600" y="236" text-anchor="middle" font-weight="600" fill="var(--ink)">Contrainte UNIQUE</text><text x="600" y="254" text-anchor="middle" font-size="11.5" fill="var(--quiet)">erreur doublon renvoyée en 409</text><rect x="210.0" y="332.0" width="240" height="56" rx="8" fill="none" stroke="var(--axis)" stroke-width="1.25"/><text x="330" y="356" text-anchor="middle" font-weight="600" fill="var(--ink)">Clé d'idempotence (dernier recours)</text><text x="330" y="374" text-anchor="middle" font-size="11.5" fill="var(--quiet)">UUID en en-tête + table dédiée</text><text x="450" y="102" text-anchor="middle" font-size="11.5" fill="var(--quiet)">oui</text><text x="340" y="180" font-size="11.5" fill="var(--quiet)">non</text><text x="450" y="232" text-anchor="middle" font-size="11.5" fill="var(--quiet)">oui</text><text x="340" y="306" font-size="11.5" fill="var(--quiet)">non</text></svg>
+</figure>
+</main>
+</body>
+</html>
